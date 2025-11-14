@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Theatres{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <div class="container">
+        <div class="admin-header">
+            <h1><i class="fas fa-building"></i> Manage Theatres</h1>
+        </div>
+
+        {% if theatres %}
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Location</th>
+                        <th>Total Screens</th>
+                        <th>Contact Phone</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for theatre in theatres %}
+                    <tr>
+                        <td>{{ theatre.theatre_id }}</td>
+                        <td><strong>{{ theatre.name }}</strong></td>
+                        <td>{{ theatre.location }}</td>
+                        <td>{{ theatre.total_screens }}</td>
+                        <td>{{ theatre.contact_phone }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="no-data">
+            <i class="fas fa-building"></i>
+            <p>No theatres found.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

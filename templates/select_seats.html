@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Select Seats{% endblock %}
+
+{% block content %}
+<div class="seat-selection-page">
+    <div class="container">
+        <!-- Show Info Banner -->
+        <div class="show-info-banner">
+            <div class="show-movie-info">
+                <h2>{{ show.movie_title }}</h2>
+                <div class="show-meta">
+                    <span><i class="fas fa-calendar"></i> {{ show.show_date }}</span>
+                    <span><i class="fas fa-clock"></i> {{ show.show_time }}</span>
+                    <span><i class="fas fa-building"></i> {{ show.theatre_name }}</span>
+                    <span><i class="fas fa-map-marker-alt"></i> {{ show.theatre_location }}</span>
+                    <span>Screen {{ show.screen_number }} • {{ show.projection_type }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seat Selection -->
+        <div class="seat-selection-container">
+            <div class="seat-selection-main">
+                <!-- Screen -->
+                <div class="screen-display">
+                    <div class="screen-label">SCREEN THIS WAY</div>
+                    <div class="screen-bar"></div>
+                </div>
+
+                <!-- Seats Grid - BookMyShow Style -->
+                <div class="seats-container-bookmyshow">
+                    {% for row_letter, row_seats in seats_by_row.items()|sort %}
+                    <div class="seat-row">
+                        <div class="row-label">{{ row_letter }}</div>
+                        <div class="seats-in-row">
+                            {% for seat in row_seats %}
+                            <button 
+                                class="seat-btn-bookmyshow 
+                                       {% if seat.is_booked %}booked{% else %}available{% endif %} 
+                                       {% if seat.seat_type == 'Premium' %}premium-seat{% endif %}
+                                       {% if seat.seat_type == 'Recliner' %}recliner-seat{% endif %}
+                                       {% if seat.seat_type == 'Standard' %}standard-seat{% endif %}"
+                                data-seat-id="{{ seat.seat_id }}"
+                                data-seat-number="{{ seat.seat_number }}"
+                                data-seat-type="{{ seat.seat_type }}"
+                                {% if seat.is_booked %}disabled title="Already Booked"{% else %}title="{{ seat.seat_number }} - {{ seat.seat_type }}"{% endif %}
+                                onclick="toggleSeat({{ seat.seat_id }}, '{{ seat.seat_number }}', {{ show.price }}, '{{ seat.seat_type }}')">
+                                <span class="seat-number">{{ seat.seat_number|replace(row_letter, '') }}</span>
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <div class="row-label">{{ row_letter }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Seat Legend -->
+                <div class="seat-legend-bookmyshow">
+                    <div class="legend-item">
+                        <div class="legend-seat available"></div>
+                        <span>Available</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-seat premium-seat"></div>
+                        <span>Premium</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-seat standard-seat"></div>
+                        <span>Standard</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-seat recliner-seat"></div>
+                        <span>Recliner</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-seat booked"></div>
+                        <span>Booked</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-seat selected"></div>
+                        <span>Selected</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Summary -->
+            <div class="booking-summary">
+                <h3>Booking Summary</h3>
+                <div class="summary-content">
+                    <div class="summary-item">
+                        <span>Movie:</span>
+                        <strong>{{ show.movie_title }}</strong>
+                    </div>
+                    <div class="summary-item">
+                        <span>Date & Time:</span>
+                        <strong>{{ show.show_date }} • {{ show.show_time }}</strong>
+                    </div>
+                    <div class="summary-item">
+                        <span>Theatre:</span>
+                        <strong>{{ show.theatre_name }}</strong>
+                    </div>
+                    <div class="summary-item">
+                        <span>Screen:</span>
+                        <strong>{{ show.screen_number }} • {{ show.projection_type }}</strong>
+                    </div>
+                    
+                    <div class="selected-seats" id="selected-seats">
+                        <p>No seats selected</p>
+                    </div>
+                    
+                    <div class="price-breakdown">
+                        <div class="price-item">
+                            <span>Price per seat:</span>
+                            <span><i class="fas fa-rupee-sign"></i> {{ "%.2f"|format(show.price) }}</span>
+                        </div>
+                        <div class="price-item total">
+                            <span>Total:</span>
+                            <span id="total-price"><i class="fas fa-rupee-sign"></i> 0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="payment-method">
+                        <label>Payment Method:</label>
+                        <select id="payment-method" class="form-select">
+                            <option value="Card">Credit/Debit Card</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Net Banking">Net Banking</option>
+                            <option value="Wallet">Wallet</option>
+                        </select>
+                    </div>
+
+                    <button class="btn-confirm-booking" id="confirm-booking-btn" onclick="confirmBooking()" disabled>
+                        <i class="fas fa-lock"></i> Confirm Booking
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedSeats = [];
+const showId = {{ show.show_id }};
+const pricePerSeat = {{ show.price }};
+
+function toggleSeat(seatId, seatNumber, price, seatType) {
+    const seatBtn = document.querySelector(`[data-seat-id="${seatId}"]`);
+    
+    // Check if seat is already booked
+    if (seatBtn.disabled || seatBtn.classList.contains('booked')) {
+        return;
+    }
+    
+    const index = selectedSeats.findIndex(s => s.seatId === seatId);
+    
+    if (index > -1) {
+        // Deselect
+        selectedSeats.splice(index, 1);
+        seatBtn.classList.remove('selected');
+    } else {
+        // Select
+        selectedSeats.push({ seatId, seatNumber, price, seatType });
+        seatBtn.classList.add('selected');
+    }
+    
+    updateBookingSummary();
+}
+
+function updateBookingSummary() {
+    const selectedSeatsDiv = document.getElementById('selected-seats');
+    const totalPriceEl = document.getElementById('total-price');
+    const confirmBtn = document.getElementById('confirm-booking-btn');
+    
+    if (selectedSeats.length === 0) {
+        selectedSeatsDiv.innerHTML = '<p>No seats selected</p>';
+        totalPriceEl.textContent = '₹ 0.00';
+        confirmBtn.disabled = true;
+    } else {
+        const seatsList = selectedSeats.map(s => {
+            let badge = '';
+            if (s.seatType === 'Premium') badge = '<span class="seat-type-badge premium-badge">P</span>';
+            else if (s.seatType === 'Recliner') badge = '<span class="seat-type-badge recliner-badge">R</span>';
+            return `${badge} ${s.seatNumber}`;
+        }).join(', ');
+        
+        selectedSeatsDiv.innerHTML = `<p><strong>Selected Seats:</strong><br>${seatsList}</p>`;
+        
+        const total = selectedSeats.reduce((sum, s) => sum + s.price, 0);
+        totalPriceEl.textContent = `₹ ${total.toFixed(2)}`;
+        confirmBtn.disabled = false;
+    }
+}
+
+function confirmBooking() {
+    if (selectedSeats.length === 0) {
+        alert('Please select at least one seat');
+        return;
+    }
+    
+    const paymentMethod = document.getElementById('payment-method').value;
+    const seatIds = selectedSeats.map(s => s.seatId);
+    
+    // Disable button during processing
+    const confirmBtn = document.getElementById('confirm-booking-btn');
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    
+    fetch('/booking/confirm', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            show_id: showId,
+            seat_ids: seatIds,
+            payment_method: paymentMethod
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(`Booking confirmed! Booking ID: ${data.booking_id}\nTotal Amount: ₹${data.total_amount.toFixed(2)}`);
+            window.location.href = '/bookings';
+        } else {
+            alert('Booking failed: ' + data.message);
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = '<i class="fas fa-lock"></i> Confirm Booking';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = '<i class="fas fa-lock"></i> Confirm Booking';
+    });
+}
+</script>
+{% endblock %}

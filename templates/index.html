@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <h1>Book Your Movie Tickets</h1>
+        <p>Experience the magic of cinema with the best movies in town</p>
+        <div class="search-box">
+            <input type="text" id="movie-search" placeholder="Search for movies...">
+            <button onclick="searchMovies()"><i class="fas fa-search"></i></button>
+        </div>
+    </div>
+</section>
+
+<!-- Movies Section -->
+<section class="movies-section">
+    <div class="container">
+        <h2 class="section-title">Now Showing</h2>
+        
+        {% if movies %}
+        <div class="movies-grid" id="movies-grid">
+            {% for movie in movies %}
+            <div class="movie-card" onclick="window.location.href='{{ url_for('movie_details', movie_id=movie.movie_id) }}'">
+                <div class="movie-poster">
+                    <div class="movie-placeholder">
+                        <i class="fas fa-film"></i>
+                    </div>
+                    {% if movie.is_3d %}
+                    <span class="badge-3d">3D</span>
+                    {% endif %}
+                </div>
+                <div class="movie-info">
+                    <h3 class="movie-title">{{ movie.title }}</h3>
+                    <div class="movie-meta">
+                        <span class="movie-genre">{{ movie.genre }}</span>
+                        <span class="movie-language">{{ movie.language }}</span>
+                    </div>
+                    <div class="movie-details">
+                        <span><i class="fas fa-clock"></i> {{ movie.duration }} min</span>
+                        <span><i class="fas fa-calendar"></i> {{ movie.release_date }}</span>
+                    </div>
+                    {% if movie.show_count > 0 %}
+                    <div class="movie-availability">
+                        <span class="available-shows">{{ movie.show_count }} Shows Available</span>
+                    </div>
+                    {% else %}
+                    <div class="movie-availability">
+                        <span class="no-shows">No shows available</span>
+                    </div>
+                    {% endif %}
+                    <button class="btn-book">Book Now</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-movies">
+            <i class="fas fa-film"></i>
+            <p>No movies available at the moment</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function searchMovies() {
+    const query = document.getElementById('movie-search').value;
+    if (query.trim()) {
+        fetch(`/api/search?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(movies => {
+                const grid = document.getElementById('movies-grid');
+                if (movies.length === 0) {
+                    grid.innerHTML = '<div class="no-movies"><i class="fas fa-film"></i><p>No movies found</p></div>';
+                } else {
+                    grid.innerHTML = movies.map(movie => `
+                        <div class="movie-card" onclick="window.location.href='/movie/${movie.movie_id}'">
+                            <div class="movie-poster">
+                                <div class="movie-placeholder"><i class="fas fa-film"></i></div>
+                                ${movie.is_3d ? '<span class="badge-3d">3D</span>' : ''}
+                            </div>
+                            <div class="movie-info">
+                                <h3 class="movie-title">${movie.title}</h3>
+                                <div class="movie-meta">
+                                    <span class="movie-genre">${movie.genre}</span>
+                                    <span class="movie-language">${movie.language}</span>
+                                </div>
+                                <button class="btn-book">Book Now</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            })
+            .catch(error => console.error('Search error:', error));
+    }
+}
+
+document.getElementById('movie-search').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        searchMovies();
+    }
+});
+</script>
+{% endblock %}
+

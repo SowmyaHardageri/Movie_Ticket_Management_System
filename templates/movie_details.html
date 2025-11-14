@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }}{% endblock %}
+
+{% block content %}
+<div class="movie-details-page">
+    <div class="container">
+        <!-- Movie Header -->
+        <div class="movie-header">
+            <div class="movie-poster-large">
+                <div class="movie-placeholder-large">
+                    <i class="fas fa-film"></i>
+                </div>
+                {% if movie.is_3d %}
+                <span class="badge-3d">3D</span>
+                {% endif %}
+            </div>
+            <div class="movie-info-large">
+                <h1>{{ movie.title }}</h1>
+                <div class="movie-meta-large">
+                    <span class="meta-item"><i class="fas fa-film"></i> {{ movie.genre }}</span>
+                    <span class="meta-item"><i class="fas fa-language"></i> {{ movie.language }}</span>
+                    <span class="meta-item"><i class="fas fa-clock"></i> {{ movie.duration }} min</span>
+                    <span class="meta-item"><i class="fas fa-calendar"></i> Released: {{ movie.release_date }}</span>
+                </div>
+                <div class="movie-description">
+                    <p>Experience this amazing {{ movie.genre }} movie in {{ movie.language }}. 
+                    {% if movie.is_3d %}Available in stunning 3D.{% endif %}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shows Section -->
+        <div class="shows-section">
+            <h2>Select Showtime</h2>
+            
+            {% if shows_by_date %}
+            <div class="shows-container">
+                {% for show_date, shows in shows_by_date.items() %}
+                <div class="show-date-group">
+                    <h3 class="date-header">
+                        <i class="fas fa-calendar-alt"></i> 
+                        {{ show_date }}
+                    </h3>
+                    <div class="shows-grid">
+                        {% for show in shows %}
+                        <div class="show-card" onclick="window.location.href='{{ url_for('select_seats', show_id=show.show_id) }}'">
+                            <div class="show-time">
+                                <i class="fas fa-clock"></i>
+                                {{ show.show_time }}
+                            </div>
+                            <div class="show-details">
+                                <div class="theatre-name">{{ show.theatre_name }}</div>
+                                <div class="theatre-location">{{ show.theatre_location }}</div>
+                                <div class="screen-info">
+                                    Screen {{ show.screen_number }} • {{ show.projection_type }}
+                                </div>
+                                <div class="seat-availability">
+                                    {% set available = show.available_seats %}
+                                    {% if available > 10 %}
+                                        <span class="available"><i class="fas fa-check-circle"></i> {{ available }} seats available</span>
+                                    {% elif available > 0 %}
+                                        <span class="few-seats"><i class="fas fa-exclamation-triangle"></i> Only {{ available }} seats left</span>
+                                    {% else %}
+                                        <span class="sold-out"><i class="fas fa-times-circle"></i> Sold Out</span>
+                                    {% endif %}
+                                </div>
+                                <div class="show-price">
+                                    <i class="fas fa-rupee-sign"></i> {{ "%.2f"|format(show.price) }}
+                                </div>
+                            </div>
+                            <button class="btn-select-show" {% if available == 0 %}disabled{% endif %}>
+                                Select
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="no-shows">
+                <i class="fas fa-calendar-times"></i>
+                <p>No shows available for this movie</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

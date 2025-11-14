@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Movies{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <div class="container">
+        <div class="admin-header">
+            <h1><i class="fas fa-film"></i> Manage Movies</h1>
+            <a href="{{ url_for('admin_add_movie') }}" class="btn-primary">
+                <i class="fas fa-plus"></i> Add New Movie
+            </a>
+        </div>
+
+        {% if movies %}
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Genre</th>
+                        <th>Language</th>
+                        <th>Duration</th>
+                        <th>Release Date</th>
+                        <th>3D</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movie in movies %}
+                    <tr>
+                        <td>{{ movie.movie_id }}</td>
+                        <td><strong>{{ movie.title }}</strong></td>
+                        <td>{{ movie.genre }}</td>
+                        <td>{{ movie.language }}</td>
+                        <td>{{ movie.duration }} min</td>
+                        <td>{{ movie.release_date }}</td>
+                        <td>
+                            {% if movie.is_3d %}
+                                <span class="badge-success">Yes</span>
+                            {% else %}
+                                <span class="badge-secondary">No</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn-danger btn-sm" onclick="deleteMovie({{ movie.movie_id }}, '{{ movie.title }}')">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="no-data">
+            <i class="fas fa-film"></i>
+            <p>No movies found. Add your first movie!</p>
+            <a href="{{ url_for('admin_add_movie') }}" class="btn-primary">Add Movie</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function deleteMovie(movieId, movieTitle) {
+    if (!confirm(`Are you sure you want to delete "${movieTitle}"? This will also delete all associated shows and bookings.`)) {
+        return;
+    }
+    
+    fetch(`/admin/movies/delete/${movieId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+    });
+}
+</script>
+{% endblock %}
+
